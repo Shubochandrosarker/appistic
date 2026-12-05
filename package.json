@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "tsx --test tests/security.test.ts",
-    "test:db": "tsx --test tests/db.integration.test.ts",
+    "test:db": "tsx --test --test-concurrency=1 tests/db.integration.test.ts tests/stripe-billing.integration.test.ts",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check",
@@ -19,11 +19,12 @@
   "dependencies": {
     "bcryptjs": "^3.0.2",
     "drizzle-orm": "^0.45.4",
-    "next": "^16.4.3",
+    "next": "16.4.5",
     "postgres": "^3.4.7",
     "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "stripe": "23.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -34,7 +35,7 @@
     "@types/react": "^19.2.7",
     "drizzle-kit": "^0.31.7",
     "eslint": "^9.39.5",
-    "eslint-config-next": "^16.4.3",
+    "eslint-config-next": "16.4.5",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.17",
     "tsx": "^4.23.15",

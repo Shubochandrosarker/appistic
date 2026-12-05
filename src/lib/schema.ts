@@ -17,6 +17,24 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const stripeAccounts = pgTable("appistic_stripe_accounts", {
+  userId: uuid("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  customerId: text("customer_id").notNull().unique(),
+  sessionId: text("session_id"),
+  sessionInterval: text("session_interval"),
+});
+
+export const stripeSubscriptions = pgTable("appistic_stripe_subscriptions", {
+  subscriptionId: text("subscription_id").primaryKey(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  status: text("status").notNull(),
+  accessUntil: timestamp("access_until", { withTimezone: true }),
+}, t => [index("appistic_stripe_subscriptions_user_idx").on(t.userId)]);
+
+export const stripeEvents = pgTable("appistic_stripe_events", {
+  eventId: text("event_id").primaryKey(),
+});
+
 export const organizations = pgTable("organizations", {
   id: uuid("id").defaultRandom().primaryKey(),
   slug: text("slug").notNull().unique(),

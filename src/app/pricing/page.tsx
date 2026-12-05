@@ -46,7 +46,7 @@ export default function Pricing() {
       </div>
 
       <p className="mt-10 text-center text-xs a-mut">
-        Payments secured by Paddle · Cancel anytime from your customer portal
+        Secure hosted payments · Cancel anytime from your customer portal
       </p>
     </main>
   );

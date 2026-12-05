@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { db } from "@/lib/db";
-import { cards, users } from "@/lib/schema";
+import { cards } from "@/lib/schema";
 import { currentUserId, slugify } from "@/lib/auth";
-import { entitlementsForPlan } from "@/lib/entitlements";
+import { getEntitlements } from "@/lib/entitlements";
 import { isSameOriginRequest } from "@/lib/request-security";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { getPersonalOrganization } from "@/lib/organization";
@@ -27,8 +27,7 @@ export async function POST(req: Request) {
   const brandName = String(body?.brandName || "").trim().slice(0, 80) || "My Business";
   const row = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM users WHERE id = ${uid} FOR UPDATE`);
-    const [user] = await tx.select({ plan: users.plan }).from(users).where(eq(users.id, uid)).limit(1);
-    const entitlements = entitlementsForPlan(user?.plan || "free");
+    const entitlements = await getEntitlements(uid, tx);
     const existing = await tx.select({ n: sql<number>`count(*)` }).from(cards).where(and(eq(cards.userId, uid), eq(cards.orgId, org.id)));
     if (Number(existing[0]?.n || 0) >= entitlements.cards) {
       throw new Error(`LIMIT:${entitlements.plan}:${entitlements.cards}`);

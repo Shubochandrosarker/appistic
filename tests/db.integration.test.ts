@@ -19,7 +19,7 @@ test("fresh migrations and replay preserve legacy records and enforce transactio
   try {
     await sql`truncate rate_limit_buckets, paddle_webhook_events, sessions, leads, events, cards, users cascade`;
     const migrationRows = await sql`select count(*)::int as count from appistic_migrations`;
-    assert.equal(Number(migrationRows[0].count), 4);
+    assert.equal(Number(migrationRows[0].count), 5);
 
     await sql`
       insert into users (id, email, password_hash, name, plan)
