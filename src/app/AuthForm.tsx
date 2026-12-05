@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { stripeReturnPath } from "@/lib/stripe-config";
 
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export default function AuthForm({ mode, billing }: { mode: "login" | "signup"; billing?: string }) {
   const r = useRouter();
+  const billingParam = billing === "monthly" || billing === "yearly" || billing === "yes" ? billing : null;
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -20,7 +22,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       body: JSON.stringify({ email: fd.get("email"), password: fd.get("password"), name: fd.get("name") }),
     });
     if (res.ok) {
-      r.push("/dashboard");
+      r.push(billingParam ? stripeReturnPath(billingParam) : "/dashboard");
       r.refresh();
     } else {
       const j = await res.json().catch(() => ({}));
@@ -47,9 +49,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </button>
         <p className="pt-1 text-center text-xs a-mut">
           {mode === "signup" ? (
-            <>Already have an account? <Link href="/login" className="underline" style={{ color: "var(--acc)" }}>Log in</Link></>
+            <>Already have an account? <Link href={billingParam ? "/login?billing=" + billingParam : "/login"} className="underline" style={{ color: "var(--acc)" }}>Log in</Link></>
           ) : (
-            <>New here? <Link href="/signup" className="underline" style={{ color: "var(--acc)" }}>Create a free account</Link></>
+            <>New here? <Link href={billingParam ? "/signup?billing=" + billingParam : "/signup"} className="underline" style={{ color: "var(--acc)" }}>Create a free account</Link></>
           )}
         </p>
       </form>

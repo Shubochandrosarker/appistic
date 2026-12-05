@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { cards, events, leads } from "@/lib/schema";
 import { currentUserId } from "@/lib/auth";
 import { eq, sql, and, gte } from "drizzle-orm";
-import { users } from "@/lib/schema";
+import { getEntitlements } from "@/lib/entitlements";
 import AnalyticsClient from "./AnalyticsClient";
 import { getPersonalOrganization } from "@/lib/organization";
 
@@ -19,7 +19,7 @@ export default async function Analytics({ params }: { params: Promise<{ id: stri
   if (!org) notFound();
   const [card] = await db.select().from(cards).where(and(eq(cards.id, id), eq(cards.userId, uid), eq(cards.orgId, org.id))).limit(1);
   if (!card) notFound();
-  const [user] = await db.select({ plan: users.plan }).from(users).where(eq(users.id, uid)).limit(1);
+  const { plan } = await getEntitlements(uid);
 
   const counts = await db
     .select({ type: events.type, n: sql<number>`count(*)` })
@@ -39,7 +39,7 @@ export default async function Analytics({ params }: { params: Promise<{ id: stri
   return (
     <AnalyticsClient
       card={{ id: card.id, slug: card.slug, brandName: card.brandName }}
-      plan={user?.plan || "free"}
+      plan={plan}
       stats={{
         views: byType["view"] || 0,
         qrScans: byType["qr_scan"] || 0,

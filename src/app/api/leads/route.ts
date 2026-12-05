@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { cards, events, leads, users } from "@/lib/schema";
+import { cards, events, leads } from "@/lib/schema";
 import { eq, and, sql } from "drizzle-orm";
-import { entitlementsForPlan } from "@/lib/entitlements";
+import { getEntitlements } from "@/lib/entitlements";
 import { consumeRateLimit, requestRateKey } from "@/lib/rate-limit";
 
 /** Public lead capture from a card page. Free plan capped at 50/mo, Pro unlimited. */
@@ -22,8 +22,7 @@ export async function POST(req: Request) {
 
   const accepted = await db.transaction(async (tx) => {
     await tx.execute(sql`SELECT id FROM users WHERE id = ${card.userId} FOR UPDATE`);
-    const [owner] = await tx.select({ plan: users.plan }).from(users).where(eq(users.id, card.userId)).limit(1);
-    const entitlements = entitlementsForPlan(owner?.plan || "free");
+    const entitlements = await getEntitlements(card.userId, tx);
     if (entitlements.leadCapPerMonth !== null) {
       const [count] = await tx
         .select({ n: sql<number>`count(*)` })

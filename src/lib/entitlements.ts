@@ -1,6 +1,6 @@
-import { eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { db } from "./db";
-import { users } from "./schema";
+import { stripeSubscriptions, users } from "./schema";
 
 export type Entitlements = {
   plan: "free" | "pro";
@@ -18,8 +18,11 @@ export function entitlementsForPlan(plan: string): Entitlements {
   return { plan: "free", cards: 2, leadCapPerMonth: 50, exportCsv: false, removeBranding: false, grandfathered: false };
 }
 
-export async function getEntitlements(userId: string) {
-  const [user] = await db.select({ plan: users.plan }).from(users).where(eq(users.id, userId)).limit(1);
-  return entitlementsForPlan(user?.plan || "free");
+export async function getEntitlements(userId: string, reader: Pick<typeof db, "select"> = db) {
+  const [user] = await reader.select({ plan: users.plan }).from(users).where(eq(users.id, userId)).limit(1);
+  if (user?.plan === "pro") return entitlementsForPlan("pro");
+  const [stripe] = await reader.select({ id: stripeSubscriptions.subscriptionId }).from(stripeSubscriptions)
+    .where(and(eq(stripeSubscriptions.userId, userId), eq(stripeSubscriptions.status, "active"),
+      gt(stripeSubscriptions.accessUntil, new Date()))).limit(1);
+  return stripe ? { ...entitlementsForPlan("pro"), grandfathered: false } : entitlementsForPlan("free");
 }
-
